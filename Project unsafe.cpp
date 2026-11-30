@@ -13,34 +13,10 @@ Version: 1.0
 #include <fstream>
 #include <thread>
 #include <chrono>
+#include <windows.h>
+#include <sstream>
 
 using namespace std;
-
-struct Item
-{
-    int garlic;
-    int stake;
-    int healthpotion;
-    int luckpotion;
-
-};
-
-class Chest
-{
-    public:
-    Item contents;
-    bool opened;
-
-    Chest()
-    {
-        contents.garlic = 0;
-        contents.stake = 0;
-        contents.healthpotion = 0;
-        contents.luckpotion = 0;
-
-        opened = false;
-    }
-};
 
 class Move{ 
 
@@ -59,7 +35,7 @@ class Player{
     int hp;
     int level;
     int room;
-    Item inventory[10];
+    string inventory[20];
     int luck;
 
 
@@ -103,7 +79,6 @@ class Room{
     int east;
     int south;
     int west;
-    Chest roomchest;
 
     Room()
     {
@@ -141,56 +116,6 @@ class Room{
 
 
 
-
-
-
-void chest(Player &player, Chest &chest)
-{
-    cout << "Would you like to open a chest. " << endl;
-    cout << "[Y]es or [N]o" << endl;
-    char input;
-    cin >> input;
-    cin.ignore(1000, '\n');
-    input = toupper(input);
-    
-    if (chest.opened)
-    {
-        cout << "cmon you thought you could loot this thing twice? " << endl;
-        cout << "go find explore and find a closed chest " << endl;
-        return;
-    }
-
-    if(input == 'Y')
-    {
-        cout << "You have opened a chest " << endl;
-        cout << "Garlic: " << chest.contents.garlic << endl;
-        cout << "Stakes: " << chest.contents.stake << endl;
-        cout << "luck potion: " << chest.contents.luckpotion << endl;
-        cout << "Health potion: " << chest.contents.healthpotion << endl;
-        chest.opened = true;
-
-        player.inventory[0].garlic += chest.contents.garlic;
-        player.inventory[0].stake += chest.contents.stake;
-        player.inventory[0].luckpotion += chest.contents.luckpotion;
-        player.inventory[0].healthpotion += chest.contents.healthpotion;
-        
-
-    }
-    else if(input == 'N')
-    {
-        cout << "you left the chest" << endl;
-        
-    }
-    else
-    {
-        cout << "Invalid input " << endl;
-    }
-
-}
-
-
-
-
 void fight(Player&, Enemy&);
 void roomStuff(Player&, Room&);
 void movePlayer(Player& , Room[]);
@@ -203,6 +128,10 @@ void typewrite(const string &text, int delayMs);
 int items(Player& player, bool& drank);
 void weapondamage(int &sword, int &axe, int &spear, Player& player, Enemy& enemy);
 void choice(Enemy& enemy, Player& player, bool& flee);
+void centerText(string text, int width);
+int getConsoleWidth();
+void centerSlowPrint(string text, int delay, int width);
+void slowCenterParagraph(string text, int delay, int lineWidth);
 
 
 int main(){
@@ -217,13 +146,10 @@ int main(){
     player.level = 1;
     player.room = 0;
 
-    player.inventory[0].luckpotion = 1;
-    player.inventory[0].healthpotion = 1;
 
-
-    cout << "Please enter your Characters name: ";
+    centerSlowPrint("Please enter your characters name: ", 20, getConsoleWidth());
     getline(cin, player.name);
-    cout << "You awaken in a damp dungeon, you must escape. There is a door to the south" << endl;
+    centerSlowPrint("You awaken in a damp dungeon, you must escape. There is a door to the south", 20, getConsoleWidth());
 
     while(true){
 
@@ -235,7 +161,7 @@ int main(){
             movePlayer(player, rooms);
 
         else if(input == "L")
-            cout << rooms[player.room].description << endl;
+            slowCenterParagraph(rooms[player.room].description, 20, getConsoleWidth());
         
         else if(input == "M")
             mapDisplay(rooms, player);
@@ -260,7 +186,13 @@ void fight(Player& player, Enemy& enemy){
 
     do
     {
-        cout << enemy.art;
+        stringstream ss(enemy.art);
+        string line;
+
+        while(getline(ss, line))
+        {
+            centerText(line, getConsoleWidth());
+        }
         
         choice(enemy, player, flee);
         
@@ -302,35 +234,33 @@ void fight(Player& player, Enemy& enemy){
 
 }
 
-
-
 void roomStuff(Player &player, Room &room){
 
-    cout << room.description << endl;
+    
 
 
     if(!room.explored)
     {
+        slowCenterParagraph(room.description, 20, getConsoleWidth());
 
         if(room.roomEnemy.hp > 0)
         {
-            cout << "A " << room.roomEnemy.name
-                 << " appears!\n";
+            centerSlowPrint("A",20,getConsoleWidth());
+            centerSlowPrint(room.roomEnemy.name,20,getConsoleWidth());
+            centerSlowPrint("appears!",20,getConsoleWidth());
 
             fight(player, room.roomEnemy);
 
             if(player.hp <= 0)
             {
-                cout << "Game over!";
+                centerSlowPrint("Game over",20,getConsoleWidth());
                 exit(0);
             }
         }
-        
 
         room.explored = true;
-        
     }
-    chest(player, room.roomchest);
+
 
 }
 
@@ -339,40 +269,117 @@ void mapConstructor(Room rooms[]){
 
     rooms[0] = Room(
     0,
-    "A dark cave entrance.",
-    -1, 1, -1, -1,
+    "You stand in the grand foyer. Dust hangs in the air like fog, illuminated by pale moonlight filtering through stained glass windows. A massive chandelier hangs overhead, swaying ever so slightly despite the still air. Torn portraits line the walls, their subjects scratched beyond recognition. The front door behind you refuses to budge no matter how hard you pull.",
+    -1, 1, 4, -1,
     Enemy()
-    
-    
-    );
-    
+);
 
-    rooms[1] = Room(
+rooms[1] = Room(
     1,
-    "A narrow tunnel.",
+    "The coat room is filled with decaying garments covered in thick layers of dust. Many of the coats appear strangely oversized, while others seem far too small to fit any human. The smell of mildew and damp wood permeates the room. Something rustles between the hanging fabrics whenever your back is turned.",
     -1, 2, -1, 0,
     Enemy()
-    );
+);
 
-    rooms[2] = Room(
+rooms[2] = Room(
     2,
-    "The treasure room.",
-    3, -1, -1, 1,
+    "A lavish dining hall stretches before you. The table remains set as though guests were expected moments ago. Silverware gleams despite the decades of neglect. Rotten food covers golden plates, and every chair except one has been neatly pushed under the table. The lone exception sits at the far end as if someone recently stood up.",
+    -1, 3, 6, 1,
     Enemy()
-    );
+);
 
-    rooms[3] = Room(
+rooms[3] = Room(
     3,
-    "The stairwell.",
-    -1, -1, 2, 1,
+    "The kitchen is a nightmare of spoiled food and rotting wood. Broken dishes litter the floor beneath shattered cabinets. An old icebox sits partially open, emitting a horrific smell. Thousands of tiny scrape marks cover the floorboards around it.",
+    -1, -1, -1, 2,
     Enemy()
-    );
+);
 
-    rooms[0].roomEnemy = getEnemy("Ghost");
-    rooms[0].roomchest.contents.healthpotion = 2;
-    rooms[0].roomchest.contents.luckpotion = 1;
-    
-    
+rooms[4] = Room(
+    4,
+    "A narrow hallway extends deeper into the manor. The wallpaper peels away in long strips revealing blackened wood beneath. Every few moments you swear you hear footsteps pacing just beyond the walls. The air here feels unnaturally cold.",
+    0, 5, 8, -1,
+    Enemy()
+);
+
+rooms[5] = Room(
+    5,
+    "This study once belonged to someone of great importance. Massive bookshelves line the walls from floor to ceiling, filled with journals and occult texts. A large desk is covered in maps, letters, and yellowing newspaper clippings describing disappearances in the surrounding town.",
+    -1, 6, -1, 4,
+    Enemy()
+);
+
+rooms[6] = Room(
+    6,
+    "Rows of towering bookshelves dominate the manor's library. The room is eerily silent despite the constant creaking elsewhere in the house. Several books lie open on the floor, their pages filled with warnings written in shaky handwriting. A dark stain snakes between the shelves.",
+    2, 7, 10, 5,
+    Enemy()
+);
+
+rooms[7] = Room(
+    7,
+    "Broken glass crunches beneath your feet in the conservatory. Dead plants twist around shattered pots and cracked marble statues. Vines have overtaken much of the room, crawling across walls and ceilings. Thick webs stretch between the overgrowth.",
+    -1, -1, -1, 6,
+    Enemy()
+);
+
+rooms[8] = Room(
+    8,
+    "You arrive at the foot of a grand staircase leading upward. Family portraits cover the walls. Every face has been carefully painted over except for one pale woman whose eyes seem fixed directly upon you.",
+    4, 9, 12, -1,
+    Enemy()
+);
+
+rooms[9] = Room(
+    9,
+    "The nursery has remained untouched for decades. Dust-covered toys are scattered across the floor. A wooden rocking horse slowly rocks back and forth despite the complete absence of wind. Faint laughter echoes in the distance.",
+    -1, 10, -1, 8,
+    Enemy()
+);
+
+rooms[10] = Room(
+    10,
+    "The ballroom was once magnificent. Moonlight pours through enormous windows and reflects off shattered mirrors. Torn curtains dance gently in the darkness. You can almost hear the faint sound of music and distant laughter.",
+    6, 11, 14, 9,
+    Enemy()
+);
+
+rooms[11] = Room(
+    11,
+    "A long gallery filled with statues stretches into shadow. Many statues appear unfinished, while others are disturbingly lifelike. Some seem to have changed position since you entered.",
+    -1, -1, -1, 10,
+    Enemy()
+);
+
+rooms[12] = Room(
+    12,
+    "The basement stairs descend into oppressive darkness. The smell of damp earth replaces the scent of dust. Strange claw marks score the walls, growing deeper as you move downward.",
+    8, 13, -1, -1,
+    Enemy()
+);
+
+rooms[13] = Room(
+    13,
+    "This chamber appears to have been used for rituals. Candles melted into the floor form massive circles of wax. Symbols are carved into every available surface. Fresh blood stains several of the markings despite their apparent age.",
+    -1, 14, -1, 12,
+    Enemy()
+);
+
+rooms[14] = Room(
+    14,
+    "A hidden chapel lies beneath the mansion. Wooden pews sit in neat rows facing a cracked altar. The room should provide comfort, yet an overwhelming sense of dread hangs over it. Black stains spread from beneath the altar like roots.",
+    10, 15, -1, 13,
+    Enemy()
+);
+
+rooms[15] = Room(
+    15,
+    "The doors swing open to reveal an enormous cathedral-like chamber hidden within the heart of the manor. Crimson curtains hang from vaulted ceilings impossibly high above. Moonlight streams through towering stained-glass windows depicting scenes of death and conquest. At the far end of the hall stands an obsidian throne upon a raised platform. Countless candles illuminate gilded coffins arranged along the walls. The scent of ancient perfume mingles with fresh blood. As you approach the throne, a tall figure slowly rises from the shadows. His pale skin reflects the candlelight like marble, and his crimson eyes fix upon you with quiet amusement. A black cape trails behind him as he descends the steps. The master of Blackwood Manor has been expecting your arrival.",
+    -1, -1, -1, 14,
+    Enemy()
+);
+
+    rooms[0].roomEnemy = getEnemy("Big Spider");
 
 
 }
@@ -466,9 +473,9 @@ void mapDisplay(Room room[],Player& player){
     cout << "P = player\n";
     cout << "X = explored\n";
 
-    cout << " --------------------- " << endl;
+    cout << " ----------------- " << endl;
 
-    for(int i = 0; i < 25; i++){
+    for(int i = 0; i < 16; i++){
         cout << " | ";
         if(player.room == i)
             cout << "P";
@@ -476,9 +483,9 @@ void mapDisplay(Room room[],Player& player){
             cout << "X";
         else
             cout << " ";
-        if(((i + 1) % 5) == 0){
+        if(((i + 1) % 4) == 0){
             cout << " | " << endl;
-            cout << " --------------------- " << endl;
+            cout << " ----------------- " << endl;
         }
 
         
@@ -492,14 +499,14 @@ Enemy getEnemy(string name){
             "Big Spider",
             20,
             1,
-            "       ___________\n"
-            "  ____/           \\____\n"
+            "___________\n"
+            "____/           \\____\n"
             " /    |           |    \\ \n"
-            "/  ___|___________|___  \\\n"
-            "  /    |         |    \\ \n"
+            " /  ___|___________|___  \\\n"
+            " /    |         |    \\ \n"
             " /   __|_________|__   \\ \n"
-            "    /    |. . .|    \\ \n"
-            "         |_____| \n"
+            " /    |. . .|    \\ \n"
+            " |_____| \n"
 
 
         );
@@ -510,38 +517,39 @@ Enemy getEnemy(string name){
             "Ghost",
             30,
             5,
-            "            ###############\n"
-            "         #####################\n"
-            "       #########################\n"
-            "      ###########################\n"
-            "     #############################\n"
-            "    ###############################\n"
-            "   #################################\n"
-            "  #########    #########    #########\n"
-            "  #########    #########    #########\n"
-            "  #########    #########    #########\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###############    ################\n"
-            "  ##############      ###############\n"
-            "  ##############      ###############\n"
-            "  ###############    ################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ###################################\n"
-            "  ########### ########### ###########\n"
-            "   #########   #########   #########\n"
-            "    #######     #######     #######\n"
-            "     #####       #####       #####\n"
-            "      ###         ###         ###\n"
+            "###############\n"
+            "#####################\n"
+            "#########################\n"
+            "###########################\n"
+            "#############################\n"
+            "###############################\n"
+            "#################################\n"
+            "#########    #########    #########\n"
+            "#########    #########    #########\n"
+            "#########    #########    #########\n"
+            "###################################\n"
+            "###################################\n"
+            "###############    ################\n"
+            "##############      ###############\n"
+            "##############      ###############\n"
+            "###############    ################\n"
+            "###################################\n"
+            "###################################\n"
+            "###################################\n"
+            "###################################\n"
+            "###################################\n"
+            "###################################\n"
+            "###################################\n"
+            "########### ########### ###########\n"
+            "#########   #########   #########\n"
+            "#######     #######     #######\n"
+            "#####       #####       #####\n"
+            "###         ###         ###\n"
 
 
         );
     }
+    return Enemy();
 }
 
 void typewrite(const string &text, int delayMs)
@@ -587,33 +595,31 @@ void weapondamage(int &sword, int &axe, int &spear, Player& player, Enemy& enemy
     }
 }
 
-
+int items(Player& player, bool& drank)
+{
+    
+    if(drank == true)
+    {
+        player.luck += 15;
+        
+    }
+    return player.luck;
+}
 
 void choice(Enemy& enemy, Player& player, bool& flee)
-{
-    int sword, spear, axe, chance;
-    char input;
+    {
+        int sword, spear, axe, chance;
+        char input;
         
-    bool valid = false;
-    bool escape = false;
-
-    
-    do
-    {  
-        cout << "Will you [A]ttack/[D]odge/[F]lee/[I]tem/[R]isky Final attack/[G]ameplay logic: " << endl;
-        cin >> input;
-        cin.ignore(1000, '\n');
-        input = toupper(input);
-
-        if(input == 'A' || input == 'D' || input == 'F' ||input == 'I' || input == 
-        'R' || input == 'G')
+        bool valid = false;
+        bool escape = false;
+        
+        do
         {
-
-
-            
+            cout << "Will you [A]ttack/[D]odge/[F]lee/[I]tem/[R]isky Final attack/[G]ameplay logic: " << endl;
+            cin >> input;
             if(input == 'A')
             {
-                
                 weapondamage(sword,axe,spear, player, enemy);
                 cout << "Choose one of your current weapon " << endl;;
                 cout << "[E]xcalibur" << endl;
@@ -621,8 +627,6 @@ void choice(Enemy& enemy, Player& player, bool& flee)
                 cout << "[S]pear" << endl;
 
                 cin >> input;
-                cin.ignore(1000, '\n');
-                input = toupper(input);
 
                 if(input == 'A')
                 {
@@ -648,7 +652,7 @@ void choice(Enemy& enemy, Player& player, bool& flee)
                 }
                 else
                 {
-                    cout << "Invalid weapon choice " << endl;
+                    cout << " Invalid weapon choice " << endl;
                 
                 }
             
@@ -700,114 +704,52 @@ void choice(Enemy& enemy, Player& player, bool& flee)
                 {
                     cout << "would you like to [B]uy some potions or [U]se your own potion or [E]xit" << endl;
                     cin >> input;
-                    cin.ignore(1000, '\n');
-                    input = toupper(input);
                     
                     if(input == 'B')
                     {
                         cout << "[L]uck potion (1 level) or [E]xit" << endl;
                         cin >> input;
-                        cin.ignore(1000, '\n');
-                        input = toupper(input);
-                        if (player.level >= 1)
-                        {
-                            if(input == 'L')
+                            if (player.level >= 1)
                             {
-                                
+                                if(input == 'L')
+                                {
+                                    bool drank = true;
+                                    items(player, drank);
 
-                                cout << "youll be feeling extra lucky -merchant " << endl;
-                                player.level -= 1;
-                                player.luck += 15;
-                                cout << "-1 level " << "Your current level " << player.level << endl;
-                                cout << "you drank the potion " << endl;
-                                cout << player.name << " luck: " << player.luck << endl;
+                                    cout << "youll be feeling extra lucky -merchant " << endl;
+                                    player.level -= 1;
+                                    cout << "-1 level " << "Your current level " << player.level << endl;
+                                    cout << "you drank the potion " << endl;
 
                             
-                            }
-                            else if (input == 'E')
-                            {
+                                }
+                                else
+                                {
                                     
-                                
+                                    input = 'E';
+                                }
                             }
                             else
                             {
-                                cout << "Invalid input " << endl;
-                                input = 'B';
+                                cout << "Your out of levels go out and kill a few beast" << endl;
+                                cout << "your current level " << player.level << endl;
+                                input = 'E';
                             }
-                        }
-                        else 
-                        {
-                            cout << "Your out of levels go out and kill a few beast" << endl;
-                            cout << "your current level " << player.level << endl;
-                            input = 'E';
-                        }
 
                             
                         
-                        
-                    }
-                    else if (input == 'U')
-                    {
-                        cout << "Use your [L]uck potion or [H]ealth potion" << endl;
-                        cin >> input;
-                        cin.ignore(1000, '\n');
-                        input = toupper(input);
-                        if (input == 'L')
-                        {
-                            if(player.inventory[0].luckpotion > 0)
+                            if(input == 'U') //for inventory when someone makes it
                             {
-                                cout << "you consumed a luck potion" << endl;
-                                player.inventory[0].luckpotion --;
-                                cout << "remaining luck potions: " << player.inventory[0].luckpotion << endl;
-                                player.luck += 15;
-                                cout << player.name << " luck: " << player.luck << endl;
-                            }
-                            else
-                            {
-                                cout << "you got no luck potions bud" << endl;
-                            }
-                        }
-                        else if (input == 'H')
-                        {
-                            if(player.inventory[0].healthpotion > 0)
-                            {
-                                cout << "you consumed a health potion" << endl;
-                                player.inventory[0].healthpotion --;
-                                cout << "remaining health potions: " << player.inventory[0].healthpotion << endl;
-                                player.hp += 15;
-                                cout << player.name << " HP: " << player.hp << endl;
-                            }
-                            else
-                            {
-                                cout << "you got no luck potions bud" << endl;
+                            
                             }
                         }
                         
-
-
-                    }
-                    else if (input == 'E')
-                    {
-
-                    }
-                    else
-                    {
-                        cout << "invalid input" << endl;
-                    }
-
-                
-                }while(input != 'E');
+                    }while(input != 'E');
+                     
                 cout << "you exited " << endl;
                 continue;
-            }
-        
-        
-                        
-        
-                     
-        
 
-    
+            }
 
             if (input == 'G')
             {
@@ -854,8 +796,8 @@ void choice(Enemy& enemy, Player& player, bool& flee)
                 cout << "Thanks for checking this out" << endl;
                 player.luck += 1; //secret mechanic 
                 valid = false;
-        
             }
+
             if (input == 'R')
             {
                 
@@ -886,45 +828,139 @@ void choice(Enemy& enemy, Player& player, bool& flee)
                     cout << "due to your risk you left yourself wide open " << endl;
                     for(int i = 0; i < 1 + player.luck; i++)
                     {
-                        chance = rand() % 10;
+                    chance = rand() % 10;
                             
-                        if (chance == 4)
-                        {
-                            escape = true;
-                            break;
-                        }
-                            
-                    }
-
-                    if (escape == true)
+                    if (chance == 4)
                     {
-                        cout << "consider yourself lucky you managed to narrowly escape that mean additional goblins attack " << endl;
-                        cout << player.hp << endl;
-                        valid = true;
-                        
+                        escape = true;
+                        break;
+                    }
                             
-                    }
-                    else
-                    {
-                        cout << enemy.name << " made an additional attack" << endl;
-                        player.hp -= 20;
-                        cout << player.name << " HP: " << player.hp << endl;
-                        valid = true;
-                    }
                 }
 
+                if (escape == true)
+                {
+                    cout << "consider yourself lucky you managed to narrowly escape that mean additional goblins attack " << endl;
+                    cout << player.hp << endl;
+                    valid = true;
+                        
+                            
+                }
+                else
+                {
+                    cout << enemy.name << " made an additional attack" << endl;
+                    player.hp -= 20;
+                    cout << player.name << " HP: " << player.hp << endl;
+                    valid = true;
+                }
             }
+        }
+            
+    }while (!valid);
+    cin.ignore();
+        
+        
+        
+}
+
+void centerText(string text, int width)
+{
+    int spaces = (width - text.length()) / 2;
+
+    for(int i = 0; i < spaces; i++)
+    {
+        cout << " ";
+    }
+
+    cout << text << endl;
+}
+
+
+int getConsoleWidth()
+{
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    GetConsoleScreenBufferInfo(
+        GetStdHandle(STD_OUTPUT_HANDLE),
+        &csbi
+    );
+
+    return csbi.srWindow.Right - csbi.srWindow.Left + 1;
+}
+
+void centerSlowPrint(string text, int delay = 20, int width = 80)
+{
+    int spaces = (width - text.length()) / 2;
+
+    for(int i = 0; i < spaces; i++)
+    {
+        cout << " ";
+    }
+
+    for(char c : text)
+    {
+        cout << c << flush;
+        this_thread::sleep_for(
+            chrono::milliseconds(delay)
+        );
+    }
+
+    cout << endl;
+}
+
+void slowCenterParagraph(string text, int delay = 20, int lineWidth = 60)
+{
+    stringstream ss(text);
+    string word;
+    string line;
+
+    int consoleWidth = getConsoleWidth();
+
+    while(ss >> word)
+    {
+        if(line.length() + word.length() + 1 > lineWidth)
+        {
+            int padding =
+                (consoleWidth - line.length()) / 2;
+
+            cout << string(max(0, padding), ' ');
+
+            for(char c : line)
+            {
+                cout << c << flush;
+                this_thread::sleep_for(
+                    chrono::milliseconds(delay)
+                );
+            }
+
+            cout << endl;
+
+            line = word;
         }
         else
         {
-            cout << "invalid input try again. " << endl;
+            if(!line.empty())
+                line += " ";
+
+            line += word;
+        }
+    }
+
+    if(!line.empty())
+    {
+        int padding =
+            (consoleWidth - line.length()) / 2;
+
+        cout << string(max(0, padding), ' ');
+
+        for(char c : line)
+        {
+            cout << c << flush;
+            this_thread::sleep_for(
+                chrono::milliseconds(delay)
+            );
         }
 
-
-    }while(!valid);
-    
-
+        cout << endl;
+    }
 }
 
-    
-        
